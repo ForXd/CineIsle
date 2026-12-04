@@ -392,7 +392,7 @@ body {
 .feature-copy {
   position: absolute;
   left: 40px;
-  right: 154px;
+  right: 40px;
   bottom: 42px;
   animation: film-reveal 0.35s ease-out;
 }
@@ -418,36 +418,37 @@ body {
   margin-top: 12px;
   color: #e2e0dc;
 }
-.feature-action {
-  position: absolute;
-  right: 36px;
-  bottom: 40px;
-  width: 126px;
-  min-height: 88px;
-  border-radius: 50px;
-  border: 1px solid #ffffff45;
-  background: #18120e66;
-  backdrop-filter: blur(12px);
-  color: #fff;
-  transition:
-    background 0.2s,
-    transform 0.2s;
+.feature-lookup {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 16px;
+  padding: 0 20px;
+  border-radius: 99px;
+  color: #211910;
+  background: #fff2dc;
+  font-weight: 650;
 }
-.feature-action:hover {
-  background: #ffffff26;
-  transform: scale(1.04);
+.feature-lookup:hover {
+  background: white;
+}
+.feature-lookup:active {
+  background: #e4d3b7;
 }
 .feature-pagination {
   position: absolute;
   top: 28px;
   left: 34px;
-  height: 30px;
   display: flex;
-  gap: 3px;
+  background: #120e0a80;
+  border-radius: 99px;
+  padding-inline: 3px;
 }
 .feature-pagination button {
-  width: 26px;
-  height: 28px;
+  width: 32px;
+  height: 36px;
+  border-radius: 50%;
   display: grid;
   place-items: center;
 }
@@ -462,7 +463,7 @@ body {
     background 0.2s;
 }
 .feature-pagination button[aria-pressed="true"]::after {
-  width: 9px;
+  width: 21px;
   background: white;
 }
 .section-heading {
@@ -830,7 +831,7 @@ body {
   }
   .poster-card,
   .poster-image img,
-  .feature-action,
+  .feature-lookup,
   .watch-row,
   .discovery-chip,
   .feature-pagination button::after {
@@ -844,19 +845,6 @@ body {
   border-radius: 999px;
   padding-right: 38px;
   background: transparent;
-}
-.feature-action {
-  height: 88px;
-  aspect-ratio: auto;
-}
-.feature-action svg {
-  width: 42px;
-  height: 42px;
-  max-width: none;
-}
-.feature-action > span:first-child > span {
-  width: 42px;
-  height: 42px;
 }
 .discovery-chip {
   height: auto;
@@ -947,10 +935,14 @@ body {
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
-  padding: 0 0 8px;
+  padding: 6px 0 8px;
 }
 .poster-shelf::-webkit-scrollbar {
   display: none;
+}
+.poster-shelf .poster-card:focus-visible .poster-image {
+  outline: 3px solid rgb(var(--c-accent));
+  outline-offset: -3px;
 }
 .poster-shelf .poster-card {
   scroll-snap-align: start;
@@ -978,36 +970,19 @@ body {
 @media (max-width: 760px) {
   .feature-copy {
     left: 24px;
-    right: 90px;
+    right: 24px;
     bottom: 28px;
     padding: 0;
   }
   .feature-copy h1 {
     font-size: 28px;
   }
-  .feature-action {
-    width: 64px;
-    min-height: 64px;
-    right: 18px;
-    bottom: 26px;
-  }
-  .feature-action > span:first-child > span {
-    width: 28px;
-    height: 28px;
-  }
-  .feature-action {
-    height: 64px;
-  }
-  .feature-action svg {
-    width: 28px;
-    height: 28px;
-  }
   .feature-film {
     height: 320px;
     min-height: 320px;
   }
   .poster-shelf {
-    grid-auto-columns: calc((100% - 28px) / 3);
+    grid-auto-columns: calc((100% - 28px) / 2.75);
     gap: 14px;
   }
   .discovery-filters {
@@ -1022,9 +997,9 @@ body {
   .poster-title {
     font-size: 14px;
   }
-  .shelf-arrow {
-    width: 36px;
-    height: 36px;
+  .feature-pagination button {
+    width: 44px;
+    height: 44px;
   }
   .watch-sidebar {
     display: grid;

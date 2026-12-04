@@ -50,28 +50,30 @@ export function FilmShelf({
     <section className="film-shelf" aria-labelledby={`${id}-title`}>
       <div className="section-heading collection-heading">
         <h2 id={`${id}-title`}>{title}</h2>
-        <div className="collection-tools">
-          <button
-            type="button"
-            className="shelf-arrow"
-            aria-label={`${title}：上一页`}
-            aria-controls={id}
-            disabled={atStart}
-            onClick={() => move(-1)}
-          >
-            <CaretLeft size={17} weight="fill" />
-          </button>
-          <button
-            type="button"
-            className="shelf-arrow"
-            disabled={atEnd}
-            aria-label={`${title}：下一页`}
-            aria-controls={id}
-            onClick={() => move(1)}
-          >
-            <CaretRight size={17} weight="fill" />
-          </button>
-        </div>
+        {!(atStart && atEnd) && (
+          <div className="collection-tools">
+            <button
+              type="button"
+              className="shelf-arrow"
+              aria-label={`${title}：上一页`}
+              aria-controls={id}
+              disabled={atStart}
+              onClick={() => move(-1)}
+            >
+              <CaretLeft size={17} weight="fill" />
+            </button>
+            <button
+              type="button"
+              className="shelf-arrow"
+              disabled={atEnd}
+              aria-label={`${title}：下一页`}
+              aria-controls={id}
+              onClick={() => move(1)}
+            >
+              <CaretRight size={17} weight="fill" />
+            </button>
+          </div>
+        )}
       </div>
       <div id={id} ref={rail} className="poster-shelf">
         {items.map((item) => (

@@ -1,8 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Play, Star } from '@phosphor-icons/react';
-import { Button } from '@astryxdesign/core/Button';
+import { MagnifyingGlass, Play, Star } from '@phosphor-icons/react';
 import Link from 'next/link';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/lib/db';
@@ -46,24 +45,27 @@ export function DiscoveryShowcase({
         )}
         <div className="feature-shade" />
         <div className="feature-copy" key={current?.id ?? 'empty'}>
-          <p className="feature-eyebrow">{current ? '今日精选' : '你的私人放映时光'}</p>
-          <h1>{current?.title || '下一段好故事，\n从这里开始。'}</h1>
-          <p className="feature-meta">
-            {current?.rating ? `${ratingSource} ${current.rating} 分 · ` : ''}
-            {current ? '发现值得一看的作品' : '搜索喜欢的电影与剧集，找到属于你的片刻。'}
-          </p>
+          <p className="feature-eyebrow">{current ? '今日精选' : '影片搜索'}</p>
+          <h1>{current?.title || '想看哪部影片？'}</h1>
+          {current?.rating && (
+            <p className="feature-meta">
+              {ratingSource} {current.rating} 分
+            </p>
+          )}
+          <button
+            type="button"
+            className="feature-lookup"
+            aria-label={current ? `查找《${current.title}》片源` : '搜索影片'}
+            onClick={() =>
+              current
+                ? onPick(current.title)
+                : document.querySelector<HTMLInputElement>('.header-search input')?.focus()
+            }
+          >
+            <MagnifyingGlass size={18} aria-hidden />
+            {current ? '查找片源' : '搜索影片'}
+          </button>
         </div>
-        <Button
-          label={current ? `查找《${current.title}》片源` : '探索影片'}
-          className="feature-action"
-          isIconOnly
-          icon={<Play size={42} weight="regular" />}
-          onClick={() =>
-            current
-              ? onPick(current.title)
-              : document.querySelector<HTMLInputElement>('input[aria-label="搜索影片"]')?.focus()
-          }
-        />
         {featured.length > 1 && (
           <fieldset className="feature-pagination" aria-label="切换精选影片">
             {featured.map((item, i) => (
