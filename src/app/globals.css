@@ -1034,20 +1034,269 @@ body {
   }
 }
 
-.remote-play-control {
-  position: absolute;
-  z-index: 20;
-  top: 1rem;
-  left: 1rem;
-  padding: 0.65rem 1rem;
-  border-radius: 2rem;
-  color: white;
-  background: #16120e;
-  opacity: 0;
-  pointer-events: none;
+/* Keep the primary actions readable from across the room. */
+.feature-film {
+  background: #162c29 url("/island-at-dusk.webp") center 48% / cover no-repeat;
 }
-.remote-play-control:focus-visible {
-  opacity: 1;
-  pointer-events: auto;
-  outline: 3px solid #ffda97;
+.feature-actions,
+.header-history,
+.feature-live,
+.playback-remote button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+}
+.feature-actions {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 0.8rem;
+  margin-top: 1.25rem;
+}
+.feature-actions > * {
+  min-height: 50px;
+  padding: 0 1.4rem;
+  border-radius: 14px;
+  font-size: 1.05rem;
+  font-weight: 650;
+  margin: 0;
+}
+.feature-live {
+  background: #0d1919df;
+  color: #fff;
+  border: 1px solid #ffffff6b;
+}
+.feature-live:hover {
+  background: #1e3433;
+}
+.header-history {
+  padding-inline: 0.75rem;
+  min-height: 44px;
+  border-radius: 0.7rem;
+  white-space: nowrap;
+}
+.header-history:hover {
+  background: rgb(var(--c-hover));
+}
+.header-history svg {
+  width: 21px;
+  height: 21px;
+}
+.remote-guide {
+  display: grid;
+  gap: 0.6rem;
+}
+.remote-guide > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 1rem;
+  min-height: 64px;
+  border-radius: 13px;
+  background: rgb(var(--c-chip) / 0.67);
+  color: rgb(var(--c-content));
+  font-weight: 550;
+}
+.remote-guide dd {
+  display: flex;
+  gap: 0.25rem;
+}
+.remote-guide kbd {
+  min-width: 25px;
+  padding: 0.18rem 0.4rem;
+  border-radius: 6px;
+  text-align: center;
+  border: 1px solid rgb(var(--c-content) / 0.29);
+  border-bottom-width: 2px;
+  font: inherit;
+  font-size: 0.9rem;
+}
+html[data-remote] :is(button, a[href], input, textarea, select, summary, [tabindex]):focus {
+  outline: 4px solid #ffdc91;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 7px #241c12;
+  scroll-margin-block: 90px 24px;
+}
+html[data-remote] .poster-shelf {
+  padding: 9px;
+  scroll-padding-inline: 9px;
+}
+html[data-remote] .poster-card:focus {
+  border-radius: 14px;
+}
+html[data-remote] .primary-navigation a:focus {
+  outline-offset: -5px;
+  box-shadow: none;
+}
+html[data-remote] .discovery-chip:focus,
+html[data-remote] .playback-remote button:focus {
+  background: #ffdc91;
+  color: #231a09;
+}
+.remote-player,
+.remote-screen {
+  width: 100%;
+  background: #070b0a;
+}
+.remote-screen {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+}
+.aspect-video:has(> .remote-player) {
+  aspect-ratio: auto;
+}
+.remote-player:fullscreen {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.remote-player:is(:fullscreen, .remote-theater) .remote-screen {
+  flex: 1;
+  min-height: 0;
+}
+.playback-remote {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.75rem;
+  color: #f6f1e7;
+  background: #181b19;
+}
+.playback-remote button {
+  flex: 1 0 auto;
+  padding: 0.55rem 0.85rem;
+  min-height: 46px;
+  border-radius: 9px;
+  background: #313531;
+}
+.playback-remote button:first-child {
+  background: #f1dfbd;
+  color: #262016;
+  font-weight: 650;
+}
+.playback-remote svg {
+  width: 19px;
+  height: 19px;
+}
+@media (min-width: 761px) {
+  .cinema-shell {
+    max-width: 1660px;
+    margin: 0 auto;
+  }
+  .site-header-inner,
+  .discovery-main {
+    max-width: 1510px;
+    padding-inline: clamp(28px, 4vw, 72px);
+  }
+  .site-header-inner {
+    min-height: 76px;
+    gap: clamp(12px, 1.9vw, 32px);
+  }
+  .primary-navigation a,
+  .header-history {
+    font-size: 1.05rem;
+  }
+  .header-tools button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .header-search {
+    min-width: 135px;
+  }
+  .discovery-main {
+    padding-top: 30px;
+  }
+  .feature-film {
+    height: clamp(330px, 28vw, 465px);
+    border-radius: 30px;
+  }
+  .feature-copy h1 {
+    font-size: clamp(36px, 3.4vw, 58px);
+  }
+  .feature-eyebrow,
+  .feature-meta {
+    font-size: 1rem;
+  }
+  .feature-pagination button {
+    width: 44px;
+    height: 44px;
+  }
+  .discovery-chip {
+    min-height: 48px;
+    font-size: 1rem;
+  }
+  .section-heading h2 {
+    font-size: clamp(22px, 2vw, 30px);
+  }
+  .poster-shelf {
+    grid-auto-columns: calc((100% - 80px) / 5);
+    gap: 20px;
+  }
+  .poster-title,
+  .watch-copy h3 {
+    font-size: clamp(18px, 1.35vw, 23px);
+    font-weight: 550;
+  }
+}
+@media (max-width: 950px) {
+  .header-history span {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .remote-guide {
+    grid-column: 1 / -1;
+  }
+  .remote-guide > div {
+    min-height: 42px;
+    padding: 0.5rem 0.8rem;
+  }
+  .feature-actions > * {
+    padding-inline: 1rem;
+  }
+  .playback-remote button {
+    font-size: 0.9rem;
+  }
+}
+@media (forced-colors: active) {
+  html[data-remote] :is(button, a[href], input, textarea, select, summary, [tabindex]):focus {
+    outline-color: Highlight;
+  }
+}
+.filter-label {
+  align-self: center;
+  white-space: nowrap;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.remote-guide kbd {
+  min-width: 30px;
+  font-weight: 650;
+  font-size: 1rem;
+}
+html[data-remote] .feature-actions > :focus {
+  background: #ffdc91;
+  color: #251b0c;
+}
+@media (max-width: 760px) {
+  .filter-label {
+    flex-shrink: 0;
+  }
+}
+.remote-player.remote-theater {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+body:has(.remote-theater) {
+  overflow: hidden;
+}
+.playback-remote button:disabled {
+  opacity: 0.45;
 }

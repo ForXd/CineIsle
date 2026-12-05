@@ -176,6 +176,11 @@ export function AggregatedCard({
         aria-expanded={multi ? expanded : undefined}
         onClick={activate}
         onKeyDown={(e) => {
+          if (e.target !== e.currentTarget) return;
+          if (e.key === 'Escape' && expanded) {
+            e.preventDefault();
+            setExpanded(false);
+          }
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
             activate();
@@ -479,6 +484,7 @@ export function DoubanCard({
   return (
     <button
       type="button"
+      aria-label={item.title}
       className="poster-card text-left w-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
       onClick={onClick}
     >

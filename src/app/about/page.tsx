@@ -20,6 +20,8 @@ export default function AboutPage() {
         <section>
           <h2 className="text-base font-semibold text-content mb-2.5">快捷键</h2>
           <ul className="text-sm text-muted space-y-1.5 list-disc list-inside">
+            <li>遥控器方向键移动金色焦点，确认打开，返回关闭面板或回到浏览页面。</li>
+            <li>播放条可用确认键暂停、快退或快进 10 秒；直播时可切台。</li>
             <li>
               <code className="text-accent">空格</code> 播放 / 暂停
             </li>

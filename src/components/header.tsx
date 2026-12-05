@@ -123,9 +123,15 @@ export function Header({ showSearch = false }: { showSearch?: boolean }) {
 
           <nav className="header-tools flex items-center gap-1 ml-auto" aria-label="个人工具">
             <ThemeToggle />
-            <IconButton label="观看历史" onClick={() => setHistoryOpen(true)}>
+            <button
+              type="button"
+              className="header-history"
+              aria-label="观看历史"
+              onClick={() => setHistoryOpen(true)}
+            >
               <Icon name="clock" />
-            </IconButton>
+              <span>观看历史</span>
+            </button>
             <IconButton label="下载管理" onClick={requestShowDownloadManager}>
               <Icon name="download" />
             </IconButton>

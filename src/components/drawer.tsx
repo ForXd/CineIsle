@@ -118,9 +118,15 @@ export function Drawer({
     const handler = (e: KeyboardEvent) => {
       // Native Astryx confirmations own focus and keyboard events while open.
       if (document.querySelector('dialog[open][role="alertdialog"]')) return;
+      if (e.defaultPrevented) return;
       if (e.key === 'Escape') {
         // 抽屉内若有确认弹窗等上层对话框（role=alertdialog），Esc 交给它处理，避免一并关闭抽屉
-        if (document.querySelector('[role="alertdialog"]')) return;
+        if (
+          Array.from(document.querySelectorAll('[role="alertdialog"]')).some(
+            (dialog) => dialog.getClientRects().length > 0
+          )
+        )
+          return;
         // 非模态不抢 Esc：焦点不在抽屉里时（如正在全屏看片）留给播放器退出全屏
         if (!modal && !panelRef.current?.contains(document.activeElement)) return;
         e.stopPropagation();

@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/client-api';
 import { copyToClipboard } from '@/lib/clipboard';
+import { useFocusTrap } from '@/components/use-focus-trap';
 import { Header } from '@/components/header';
 // 播放器（artplayer + hls.js）按需加载：拆出独立 chunk，不占首屏 First Load JS
 import dynamic from 'next/dynamic';
@@ -52,6 +53,17 @@ function LiveContent() {
   const [copied, setCopied] = useState(false);
   // 移动端频道抽屉开合
   const [listOpen, setListOpen] = useState(false);
+  const listPanelRef = useRef<HTMLElement>(null);
+  useFocusTrap(listOpen, listPanelRef);
+  useEffect(() => {
+    if (!listOpen) return;
+    const wide = window.matchMedia('(min-width: 1024px)');
+    const resize = () => {
+      if (wide.matches) setListOpen(false);
+    };
+    wide.addEventListener('change', resize);
+    return () => wide.removeEventListener('change', resize);
+  }, [listOpen]);
   const [logoFailed, setLogoFailed] = useState(false);
   /** 侧栏上报的筛选排序结果（键盘换台沿此列表顺序）；ref 存储，不触发重渲染 */
   const filteredRef = useRef<LiveChannelItem[]>([]);
@@ -182,14 +194,19 @@ function LiveContent() {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const isChannelKey = e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Backspace';
-      if (!isChannelKey) return;
+      if (!isChannelKey || e.defaultPrevented) return;
       if (e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;
       const target = e.target as HTMLElement | null;
       if (target) {
         if (target.isContentEditable) return;
         const tag = target.tagName;
         if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-        if (target.closest('[data-channel-list]')) return;
+        if (target.closest('[data-channel-list], [role="dialog"], [role="alertdialog"]')) return;
+        if (
+          e.key !== 'Backspace' &&
+          (!document.fullscreenElement || target.closest('button,a,[tabindex]'))
+        )
+          return;
       }
       e.preventDefault();
       if (e.key === 'Backspace') backToPrevChannel();
@@ -220,6 +237,7 @@ function LiveContent() {
   }
 
   const logo = currentChannel?.logo;
+  const ChannelPanel = listOpen ? 'section' : 'aside';
   const isFavorite = currentChannel ? liveFavorites.includes(currentChannel.url) : false;
 
   return (
@@ -234,8 +252,8 @@ function LiveContent() {
                 <LivePlayer
                   url={currentUrl}
                   title={currentChannel?.name || '直播'}
-                  onPrevChannel={goPrevChannel}
-                  onNextChannel={goNextChannel}
+                  onPrevChannel={channels.length > 1 ? goPrevChannel : undefined}
+                  onNextChannel={channels.length > 1 ? goNextChannel : undefined}
                 />
               ) : (
                 <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-black">
@@ -440,7 +458,18 @@ function LiveContent() {
           )}
 
           {/* 侧栏：桌面常驻 sticky；移动端底部抽屉 */}
-          <aside
+          <ChannelPanel
+            id="live-channel-panel"
+            ref={listPanelRef}
+            role={listOpen ? 'dialog' : undefined}
+            aria-modal={listOpen || undefined}
+            aria-label="频道列表"
+            onKeyDown={(event) => {
+              if (listOpen && event.key === 'Escape' && !event.defaultPrevented) {
+                event.preventDefault();
+                setListOpen(false);
+              }
+            }}
             className={cn(
               'bg-surface-raised border border-line flex-col overflow-hidden',
               'fixed inset-x-0 bottom-0 z-40 h-[75vh] rounded-t-2xl shadow-2xl',
@@ -497,14 +526,20 @@ function LiveContent() {
                 </p>
               )}
             </div>
-          </aside>
+          </ChannelPanel>
         </div>
 
         {/* 移动端呼出频道列表的悬浮按钮 */}
-        {!listOpen && channels.length > 0 && (
+        {channels.length > 0 && (
           <button
             type="button"
-            className="fixed bottom-4 right-4 z-30 flex items-center gap-1.5 rounded-full bg-accent px-4 py-2.5 text-sm text-on-accent shadow-lg lg:hidden"
+            aria-expanded={listOpen}
+            aria-controls="live-channel-panel"
+            tabIndex={listOpen ? -1 : 0}
+            className={cn(
+              'fixed bottom-4 right-4 z-30 flex items-center gap-1.5 rounded-full bg-accent px-4 py-2.5 text-sm text-on-accent shadow-lg lg:hidden',
+              listOpen && 'opacity-0 pointer-events-none'
+            )}
             onClick={() => setListOpen(true)}
           >
             <svg

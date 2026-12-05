@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { MagnifyingGlass, Play, Star } from '@phosphor-icons/react';
+import { Broadcast, MagnifyingGlass, Play, Star } from '@phosphor-icons/react';
 import Link from 'next/link';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/lib/db';
@@ -29,6 +29,7 @@ export function DiscoveryShowcase({
   const featured = items.slice(0, 5);
   const current = featured[selected % Math.max(featured.length, 1)];
 
+  const sidebarTitle = history?.length ? '继续观看' : items.length > 1 ? '值得一看' : '遥控操作';
   return (
     <div className="discovery-stage">
       <section className="feature-film" aria-label="精选推荐">
@@ -44,27 +45,35 @@ export function DiscoveryShowcase({
           />
         )}
         <div className="feature-shade" />
-        <div className="feature-copy" key={current?.id ?? 'empty'}>
-          <p className="feature-eyebrow">{current ? '今日精选' : '影片搜索'}</p>
+        <div className="feature-copy">
+          <p className="feature-eyebrow">{current ? '今日精选' : '映屿放映厅'}</p>
           <h1>{current?.title || '想看哪部影片？'}</h1>
           {current?.rating && (
             <p className="feature-meta">
               {ratingSource} {current.rating} 分
             </p>
           )}
-          <button
-            type="button"
-            className="feature-lookup"
-            aria-label={current ? `查找《${current.title}》片源` : '搜索影片'}
-            onClick={() =>
-              current
-                ? onPick(current.title)
-                : document.querySelector<HTMLInputElement>('.header-search input')?.focus()
-            }
-          >
-            <MagnifyingGlass size={18} aria-hidden />
-            {current ? '查找片源' : '搜索影片'}
-          </button>
+          <div className="feature-actions">
+            <button
+              type="button"
+              data-remote-start
+              data-remote-id="featured-lookup"
+              className="feature-lookup"
+              aria-label={current ? `查找《${current.title}》片源` : '搜索影片'}
+              onClick={() =>
+                current
+                  ? onPick(current.title)
+                  : document.querySelector<HTMLInputElement>('.header-search input')?.focus()
+              }
+            >
+              <MagnifyingGlass size={18} aria-hidden />
+              {current ? '查找片源' : '搜索影片'}
+            </button>
+            <Link href="/live" className="feature-live">
+              <Broadcast size={20} aria-hidden />
+              看直播
+            </Link>
+          </div>
         </div>
         {featured.length > 1 && (
           <fieldset className="feature-pagination" aria-label="切换精选影片">
@@ -80,10 +89,10 @@ export function DiscoveryShowcase({
           </fieldset>
         )}
       </section>
-      <aside className="watch-sidebar" aria-label={history?.length ? '继续观看' : '值得一看'}>
+      <aside className="watch-sidebar" aria-label={sidebarTitle}>
         <div className="section-heading">
-          <h2>{history?.length ? '继续观看' : '值得一看'}</h2>
-          <Icon name="clock" className="w-4 h-4 text-muted" />
+          <h2>{sidebarTitle}</h2>
+          {sidebarTitle === '继续观看' && <Icon name="clock" className="w-4 h-4 text-muted" />}
         </div>
         {history?.length
           ? history.map((item) => {
@@ -143,12 +152,30 @@ export function DiscoveryShowcase({
                 </div>
               </button>
             ))}
-        {!history?.length && items.length === 0 && (
-          <div className="watch-empty">
-            <Icon name="clock" className="w-8 h-8" />
-            <h3>好故事，随时继续</h3>
-            <p>开始播放后，最近观看的影片会出现在这里。</p>
-          </div>
+        {!history?.length && items.length < 2 && (
+          <dl className="remote-guide">
+            <div>
+              <dt>移动焦点</dt>
+              <dd>
+                <kbd>←</kbd>
+                <kbd>↑</kbd>
+                <kbd>↓</kbd>
+                <kbd>→</kbd>
+              </dd>
+            </div>
+            <div>
+              <dt>打开所选项目</dt>
+              <dd>
+                <kbd>确认</kbd>
+              </dd>
+            </div>
+            <div>
+              <dt>收起面板或返回</dt>
+              <dd>
+                <kbd>返回</kbd>
+              </dd>
+            </div>
+          </dl>
         )}
       </aside>
     </div>

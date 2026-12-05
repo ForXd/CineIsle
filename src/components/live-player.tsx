@@ -1,5 +1,7 @@
 'use client';
 
+import { PlaybackRemote } from './playback-remote';
+
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type MpegtsType from 'mpegts.js';
 import Artplayer from 'artplayer';
@@ -401,68 +403,68 @@ export function LivePlayer({ url, title, onPrevChannel, onNextChannel }: LivePla
   }, [url, title, retryNonce, onPrevChannel, onNextChannel, showHint]);
 
   return (
-    <div className="relative w-full h-full">
-      <button
-        type="button"
-        className="remote-play-control"
-        onClick={() => artRef.current?.toggle()}
-        aria-label="播放或暂停"
-      >
-        播放 / 暂停
-      </button>
-      <div ref={containerRef} className="w-full h-full" />
-      {/* 起播前的品牌占位图 */}
-      {showPoster && !error && (
-        <div
-          className="absolute inset-0 bg-black pointer-events-none"
-          style={{
-            backgroundImage: 'url(/player-poster.svg)',
-            backgroundSize: 'contain',
-            backgroundPosition: 'center',
-            backgroundRepeat: 'no-repeat',
-          }}
-        />
-      )}
-      {/* LIVE 呼吸标识 */}
-      {!error && (
-        <div className="absolute top-3 right-3 flex items-center gap-1.5 bg-black/60 px-2 py-1 rounded-full pointer-events-none">
-          <span className="live-dot" />
-          <span className="text-[10px] font-semibold text-white tracking-wider">LIVE</span>
-        </div>
-      )}
-      {/* 换台 OSD：频道名（全屏内同样可见） */}
-      {osdTitle && !error && (
-        <div className="absolute top-3 left-3 flex items-center max-w-[70%] bg-black/60 px-3 py-1.5 rounded-full pointer-events-none animate-fade-in">
-          <span className="text-sm font-medium text-white truncate">{osdTitle}</span>
-        </div>
-      )}
-      {loading && !error && (
-        <div className="absolute inset-0 flex items-center justify-center bg-black/40 pointer-events-none">
-          <Spinner size="lg" tone="onDark" />
-        </div>
-      )}
-      {error && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/80">
-          <p className="text-danger text-sm px-4 text-center">{error}</p>
-          <button
-            type="button"
-            className="btn-ghost text-xs !bg-white/10 !text-white !border-white/20"
-            onClick={() => {
-              // 重建播放器实例即可，无需整页刷新
-              setError('');
-              setHint('');
-              setRetryNonce((n) => n + 1);
+    <div className="remote-player">
+      <div className="remote-screen">
+        <div ref={containerRef} className="w-full h-full" />
+        {/* 起播前的品牌占位图 */}
+        {showPoster && !error && (
+          <div
+            className="absolute inset-0 bg-black pointer-events-none"
+            style={{
+              backgroundImage: 'url(/player-poster.svg)',
+              backgroundSize: 'contain',
+              backgroundPosition: 'center',
+              backgroundRepeat: 'no-repeat',
             }}
-          >
-            重新加载
-          </button>
-        </div>
-      )}
-      {hint && (
-        <div className="absolute top-4 left-1/2 -translate-x-1/2 bg-black/70 text-white text-sm px-3 py-1.5 rounded-full pointer-events-none animate-fade-in">
-          {hint}
-        </div>
-      )}
+          />
+        )}
+        {/* LIVE 呼吸标识 */}
+        {!error && (
+          <div className="absolute top-3 right-3 flex items-center gap-1.5 bg-black/60 px-2 py-1 rounded-full pointer-events-none">
+            <span className="live-dot" />
+            <span className="text-[10px] font-semibold text-white tracking-wider">LIVE</span>
+          </div>
+        )}
+        {/* 换台 OSD：频道名（全屏内同样可见） */}
+        {osdTitle && !error && (
+          <div className="absolute top-3 left-3 flex items-center max-w-[70%] bg-black/60 px-3 py-1.5 rounded-full pointer-events-none animate-fade-in">
+            <span className="text-sm font-medium text-white truncate">{osdTitle}</span>
+          </div>
+        )}
+        {loading && !error && (
+          <div className="absolute inset-0 flex items-center justify-center bg-black/40 pointer-events-none">
+            <Spinner size="lg" tone="onDark" />
+          </div>
+        )}
+        {error && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/80">
+            <p className="text-danger text-sm px-4 text-center">{error}</p>
+            <button
+              type="button"
+              className="btn-ghost text-xs !bg-white/10 !text-white !border-white/20"
+              onClick={() => {
+                // 重建播放器实例即可，无需整页刷新
+                setError('');
+                setHint('');
+                setRetryNonce((n) => n + 1);
+              }}
+            >
+              重新加载
+            </button>
+          </div>
+        )}
+        {hint && (
+          <div className="absolute top-4 left-1/2 -translate-x-1/2 bg-black/70 text-white text-sm px-3 py-1.5 rounded-full pointer-events-none animate-fade-in">
+            {hint}
+          </div>
+        )}
+      </div>
+      <PlaybackRemote
+        onToggle={() => artRef.current?.toggle()}
+        live
+        onPrevious={onPrevChannel}
+        onNext={onNextChannel}
+      />
     </div>
   );
 }

@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
 const controls = 'a[href],button,input,textarea,select,summary,[tabindex]';
 
@@ -15,14 +16,30 @@ function visible(element: HTMLElement) {
 }
 
 function nextControl(current: HTMLElement, candidates: HTMLElement[], key: string) {
-  if (!candidates.includes(current)) return candidates[0];
+  if (!candidates.includes(current))
+    return (
+      candidates.find((item) => item.hasAttribute('data-remote-start')) ??
+      candidates.find((item) => item.matches('[aria-current="page"]')) ??
+      candidates[0]
+    );
   const horizontal = key === 'ArrowRight' || key === 'ArrowLeft';
   const sign = key === 'ArrowRight' || key === 'ArrowDown' ? 1 : -1;
+  const rail = current.closest('[data-remote-row]');
+  if (horizontal && rail) {
+    const row = candidates.filter((item) => rail.contains(item));
+    return row[row.indexOf(current) + sign];
+  }
   const origin = current.getBoundingClientRect();
   let best: HTMLElement | undefined;
   let bestScore = Infinity;
   for (const item of candidates) {
     const box = item.getBoundingClientRect();
+    if (item === current || current.contains(item)) continue;
+    const targetRail = item.closest('[data-remote-row]');
+    if (targetRail && targetRail !== rail) {
+      const bounds = targetRail.getBoundingClientRect();
+      if (box.right <= bounds.left || box.left >= bounds.right) continue;
+    }
     const dx = box.left + box.width / 2 - origin.left - origin.width / 2;
     const dy = box.top + box.height / 2 - origin.top - origin.height / 2;
     const forward = sign * (horizontal ? dx : dy);
@@ -38,7 +55,68 @@ function nextControl(current: HTMLElement, candidates: HTMLElement[], key: strin
 }
 
 export function RemoteNavigation() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const search = useSearchParams().get('s');
+  const route = pathname === '/' && search ? `/?s=${encodeURIComponent(search)}` : pathname;
+  const remembered = useRef(new Map<string, string>());
   useEffect(() => {
+    const markers = remembered.current;
+    const identify = (el: HTMLElement) =>
+      el.dataset.remoteId || el.getAttribute('aria-label') || el.textContent?.trim() || '';
+    const record = (event: FocusEvent) => {
+      const el = event.target;
+      if (
+        document.documentElement.dataset.remote &&
+        el instanceof HTMLElement &&
+        el.matches(controls) &&
+        !el.closest('[role="dialog"],[role="alertdialog"],dialog')
+      ) {
+        if (markers.size > 24) markers.delete(markers.keys().next().value ?? '');
+        markers.set(route, identify(el));
+      }
+    };
+    const frame = requestAnimationFrame(() => {
+      if (
+        !document.documentElement.dataset.remote ||
+        document.querySelector('[aria-modal="true"],dialog[open]')
+      )
+        return;
+      const items = Array.from(document.querySelectorAll<HTMLElement>(controls)).filter(visible);
+      const destination =
+        items.find((el) => identify(el) === markers.get(route)) ??
+        items.find((el) => el.hasAttribute('data-remote-start')) ??
+        items.find((el) => el.matches('[aria-current="page"]')) ??
+        items[0];
+      destination?.focus({ preventScroll: true });
+      destination?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    });
+    document.addEventListener('focusin', record);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener('focusin', record);
+    };
+  }, [route]);
+  useEffect(() => {
+    let lastBrowseUrl = '/';
+    let beforeInput: HTMLElement | null = null;
+    const rememberBrowse = () => {
+      if (location.pathname === '/') lastBrowseUrl = location.pathname + location.search;
+    };
+    const pointer = () => {
+      rememberBrowse();
+      delete document.documentElement.dataset.remote;
+    };
+    const guardRepeat = (event: KeyboardEvent) => {
+      if (
+        event.repeat &&
+        ['Enter', 'Select', 'BrowserBack', 'Escape'].includes(event.key) &&
+        document.documentElement.dataset.remote
+      ) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    };
     const onKey = (event: KeyboardEvent) => {
       if (
         event.defaultPrevented ||
@@ -51,17 +129,52 @@ export function RemoteNavigation() {
         return;
       const current = document.activeElement;
       if (!(current instanceof HTMLElement)) return;
+      rememberBrowse();
       const dialog =
         current.closest('[role="dialog"],[role="alertdialog"],dialog[open]') ??
-        Array.from(document.querySelectorAll('[role="dialog"],[role="alertdialog"],dialog[open]'))
+        Array.from(document.querySelectorAll('[aria-modal="true"],dialog[open]'))
           .filter((el) => el.getClientRects().length)
           .at(-1);
-      if (event.key === 'BrowserBack' && dialog) {
+      if (event.key === 'BrowserBack' && document.fullscreenElement) {
         event.preventDefault();
-        if (!event.repeat)
+        void document.exitFullscreen().catch(() => {});
+        return;
+      }
+      if ((event.key === 'BrowserBack' || event.key === 'Escape') && !document.fullscreenElement) {
+        if (
+          event.key === 'BrowserBack' &&
+          (dialog || current.matches('input,[aria-expanded="true"]'))
+        ) {
+          event.preventDefault();
           current.dispatchEvent(
             new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
           );
+          return;
+        }
+        if (
+          current.matches('input,textarea') &&
+          beforeInput?.isConnected &&
+          document.documentElement.dataset.remote &&
+          !current.matches('[aria-expanded="true"]') &&
+          (!dialog || dialog.contains(beforeInput))
+        ) {
+          event.preventDefault();
+          beforeInput.focus();
+          return;
+        }
+        if (
+          dialog ||
+          current.isContentEditable ||
+          current.matches('input,textarea,select,[aria-expanded="true"]')
+        )
+          return;
+        if (
+          (event.key === 'BrowserBack' || document.documentElement.dataset.remote) &&
+          (location.pathname !== '/' || location.search)
+        ) {
+          event.preventDefault();
+          router.replace(location.pathname === '/watch' ? lastBrowseUrl : '/');
+        }
         return;
       }
       if (event.key === 'Select' && current.matches(controls) && visible(current)) {
@@ -77,17 +190,39 @@ export function RemoteNavigation() {
         )
       )
         return;
-      if (current.matches('input') && ['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
-      const scope = dialog ?? document.fullscreenElement ?? document;
+      if (
+        current instanceof HTMLInputElement &&
+        ['ArrowLeft', 'ArrowRight'].includes(event.key) &&
+        (current.value || !document.documentElement.dataset.remote)
+      )
+        return;
+      document.documentElement.dataset.remote = 'true';
+      const scope =
+        dialog ?? document.fullscreenElement ?? current.closest('.remote-theater') ?? document;
       const candidates = Array.from(scope.querySelectorAll<HTMLElement>(controls)).filter(visible);
       const next = nextControl(current, candidates, event.key);
-      if (!next) return;
+      if (!next) {
+        if (
+          current.closest('[data-remote-row]') &&
+          (event.key === 'ArrowLeft' || event.key === 'ArrowRight')
+        )
+          event.preventDefault();
+        return;
+      }
       event.preventDefault();
+      if (next.matches('input,textarea')) beforeInput = current;
       next.focus({ preventScroll: true });
       next.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
+    window.addEventListener('pointerdown', pointer, true);
+    window.addEventListener('keydown', guardRepeat, true);
+    return () => {
+      window.removeEventListener('pointerdown', pointer, true);
+      window.removeEventListener('keydown', guardRepeat, true);
+      window.removeEventListener('keydown', onKey);
+      delete document.documentElement.dataset.remote;
+    };
+  }, [router]);
   return null;
 }

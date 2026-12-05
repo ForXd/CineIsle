@@ -75,7 +75,7 @@ export function FilmShelf({
           </div>
         )}
       </div>
-      <div id={id} ref={rail} className="poster-shelf">
+      <div id={id} ref={rail} data-remote-row className="poster-shelf">
         {items.map((item) => (
           <DoubanCard key={item.id} item={item} onClick={() => onPick(item.title)} />
         ))}

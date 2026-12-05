@@ -302,6 +302,11 @@ export function LiveChannelList({
   const onListKeyDown = (e: React.KeyboardEvent) => {
     if (filtered.length === 0) return;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      if (
+        (e.key === 'ArrowUp' && cursor <= 0) ||
+        (e.key === 'ArrowDown' && cursor === filtered.length - 1)
+      )
+        return;
       e.preventDefault();
       const delta = e.key === 'ArrowDown' ? 1 : -1;
       const base = cursor === -1 ? (delta === 1 ? -1 : 0) : cursor;

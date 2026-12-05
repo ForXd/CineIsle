@@ -88,11 +88,7 @@ function DoubanView({ onPick }: { onPick: (title: string) => void }) {
       </div>
 
       <div className="discovery-filters">
-        <span className="filter-label">
-          发现
-          <br />
-          好故事
-        </span>
+        <span className="filter-label">浏览分类</span>
         {tags.map((t) => (
           <ToggleButton
             key={t}
@@ -143,11 +139,7 @@ function BangumiView({ onPick }: { onPick: (title: string) => void }) {
     <section aria-label="新番放送推荐" className="discovery-section">
       <DiscoveryShowcase items={items} onPick={onPick} />
       <div className="discovery-filters">
-        <span className="filter-label">
-          发现
-          <br />
-          好故事
-        </span>
+        <span className="filter-label">浏览分类</span>
         <ChipButton active={weekday === 'all'} onClick={() => setWeekday('all')}>
           全部
         </ChipButton>
@@ -201,11 +193,7 @@ function HotListView({ onPick }: { onPick: (title: string) => void }) {
     <section aria-label="影视榜单推荐" className="discovery-section">
       <DiscoveryShowcase items={items} onPick={onPick} />
       <div className="discovery-filters">
-        <span className="filter-label">
-          发现
-          <br />
-          好故事
-        </span>
+        <span className="filter-label">浏览分类</span>
         {HOT_LISTS.map((l) => (
           <ChipButton key={l.id} active={listId === l.id} onClick={() => setListId(l.id)}>
             {l.label}
