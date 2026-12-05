@@ -372,6 +372,11 @@ function WatchContent() {
                   onEnded={handleEnded}
                   hasPrevEpisode={currentIndex > 0}
                   hasNextEpisode={episodes.length > 0 && currentIndex < episodes.length - 1}
+                  episodePicker={{
+                    count: episodes.length,
+                    current: currentIndex,
+                    select: goEpisode,
+                  }}
                   onPrevEpisode={() => goEpisode(currentIndex - 1)}
                   onNextEpisode={() => goEpisode(currentIndex + 1)}
                   onQuality={(height) => {
@@ -515,7 +520,8 @@ function WatchContent() {
               </div>
             )}
             <p className="hidden md:block text-[10px] text-faint mt-3 leading-relaxed">
-              快捷键：空格 播放/暂停 · ←/→ 快退/快进 5s · ↑/↓ 音量 · F 全屏 · Alt+←/→ 切换集数
+              快捷键：空格 播放/暂停 · ←/→ 快退/快进 5s · ↑/↓ 音量 · F 全屏 · E 选集 · Alt+←/→
+              切换集数
             </p>
           </aside>
         </div>

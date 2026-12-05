@@ -71,6 +71,8 @@ bun run build && launchctl kickstart -k gui/$(id -u)/local.cineisle
 
 已使用本项目的 Remote Buddy 登录任务时，给安装器传入 `-RemoteDeviceId <已配对设备的 ID>` 可将这只遥控器的 YouTube 单击设为 Ctrl+Alt+F10。该快捷键由电视应用在 Windows 注册，可以从其他窗口唤回全屏，也可以在关闭电视窗口后重新打开。关闭窗口会释放播放器，快捷键监听随当前桌面会话保留。
 
+在电视应用内，右下角的输入源键（方框箭头）或键盘 F 切换视频全屏，Netflix 键或 E 打开选集，方向键选中后按确认。返回键关闭选集。F11 切换整个电视窗口的全屏状态。安装时传入 `-BluetoothAudio` 可让电视播放器单独使用已连接的蓝牙耳机，声音输出权限仅授予本机 CineIsle。
+
 ## 功能
 
 - 影片发现：大幅精选海报、分类筛选、推荐列表、观看历史续播。

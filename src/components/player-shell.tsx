@@ -97,6 +97,7 @@ interface PlayerShellProps {
   /** 控制条上的上一集 / 下一集：不在播放器里也能切集，省得回到页面按钮 */
   onPrevEpisode?: () => void;
   onNextEpisode?: () => void;
+  episodePicker?: { count: number; current: number; select: (index: number) => void };
   hasPrevEpisode?: boolean;
   hasNextEpisode?: boolean;
 }
@@ -125,6 +126,7 @@ export function PlayerShell({
   onNextEpisode,
   hasPrevEpisode,
   hasNextEpisode,
+  episodePicker,
 }: PlayerShellProps) {
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -883,11 +885,6 @@ export function PlayerShell({
           showHint('播放/暂停');
           e.preventDefault();
           break;
-        case 'f':
-        case 'F':
-          current.fullscreen = !current.fullscreen;
-          e.preventDefault();
-          break;
         // 标记类快捷键一律要求 Shift：这几键会直接写盘并影响整部剧，
         // 单键太容易误触（误记片头 = 之后每集都被跳过一大段）
         case 'i':
@@ -1197,6 +1194,7 @@ export function PlayerShell({
         )}
       </div>
       <PlaybackRemote
+        episodes={episodePicker}
         onToggle={() => artRef.current?.toggle()}
         onPrevious={() => seek(-10)}
         onNext={() => seek(10)}

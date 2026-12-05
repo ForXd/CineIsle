@@ -9,6 +9,24 @@ using Microsoft.Web.WebView2.WinForms;
 
 internal sealed class Television : Form
 {
+    private bool windowFullscreen = true;
+    private bool videoFullscreen;
+
+    private void FitScreen()
+    {
+        bool fill = windowFullscreen || videoFullscreen;
+        var monitor = Screen.FromHandle(Handle);
+        FormBorderStyle = fill ? FormBorderStyle.None : FormBorderStyle.Sizable;
+        if (WindowState != FormWindowState.Normal) WindowState = FormWindowState.Normal;
+        if (fill) Bounds = monitor.Bounds;
+        else {
+            Rectangle area = monitor.WorkingArea;
+            area.Inflate(-area.Width / 10, -area.Height / 10);
+            Bounds = area;
+        }
+        TopMost = fill && ContainsFocus;
+    }
+
     private const string Home = "http://localhost:8080/tv";
     private readonly WebView2 view = new WebView2();
     private readonly Label status = new Label();
@@ -128,7 +146,14 @@ internal sealed class Television : Form
         status.BringToFront();
         retry.Tick += delegate { retry.Stop(); view.CoreWebView2.Navigate(Home); };
         Shown += Initialize;
-        Activated += delegate { if (!status.Visible) view.Focus(); };
+        Activated += delegate {
+            if (windowFullscreen || videoFullscreen) {
+                Bounds = Screen.FromHandle(Handle).Bounds;
+                TopMost = true;
+            }
+            if (!status.Visible) view.Focus();
+        };
+        Deactivate += delegate { TopMost = false; };
         FormClosed += delegate { retry.Dispose(); };
     }
 
@@ -149,6 +174,22 @@ internal sealed class Television : Form
             var environment = await CoreWebView2Environment.CreateAsync(null, profile);
             await view.EnsureCoreWebView2Async(environment);
             var core = view.CoreWebView2;
+            bool bluetoothAudio = File.Exists(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "bluetooth-audio"));
+            if (bluetoothAudio)
+            {
+                // Grant only output-device selection, only to this app's local origin.
+                try {
+                    await core.CallDevToolsProtocolMethodAsync("Browser.setPermission",
+                        "{\"permission\":{\"name\":\"speaker-selection\"},\"setting\":\"granted\",\"origin\":\"http://localhost:8080\"}");
+                } catch (System.Runtime.InteropServices.COMException) {
+                    // The player reports an unavailable audio output on an older runtime.
+                }
+            }
+            core.Settings.AreBrowserAcceleratorKeysEnabled = false;
+            core.ContainsFullScreenElementChanged += delegate {
+                videoFullscreen = core.ContainsFullScreenElement;
+                FitScreen();
+            };
             core.Settings.IsStatusBarEnabled = false;
             core.Settings.AreDefaultContextMenusEnabled = false;
             core.Settings.IsZoomControlEnabled = false;
@@ -165,11 +206,24 @@ internal sealed class Television : Form
             };
             core.WebMessageReceived += delegate(object s, CoreWebView2WebMessageReceivedEventArgs e)
             {
-                if (IsTv(e.Source) && e.WebMessageAsJson == "\"close-tv\"") Close();
+                if (!IsTv(e.Source)) return;
+                if (e.WebMessageAsJson == "\"close-tv\"") Close();
+                if (e.WebMessageAsJson == "\"video-enter\"" || e.WebMessageAsJson == "\"video-leave\"") {
+                    videoFullscreen = e.WebMessageAsJson == "\"video-enter\"";
+                    FitScreen();
+                }
+                if (e.WebMessageAsJson == "\"window-fullscreen\"") {
+                    windowFullscreen = !windowFullscreen;
+                    FitScreen();
+                }
             };
             await core.AddScriptToExecuteOnDocumentCreatedAsync(
                 "if (window === top && location.origin === 'http://localhost:8080') " +
-                "window.closeCineIsleTV = () => window.chrome.webview.postMessage('close-tv');");
+                "{window.closeCineIsleTV = () => window.chrome.webview.postMessage('close-tv');" +
+                "window.cineIsleVideoFullscreen = on => window.chrome.webview.postMessage(on ? 'video-enter' : 'video-leave');" +
+                (bluetoothAudio ? "window.cineIsleBluetoothAudio = true;" : "") +
+                "window.addEventListener('keydown', e => { if(e.key !== 'F11' || e.ctrlKey || e.altKey || e.shiftKey || e.metaKey) return;" +
+                "e.preventDefault(); if (!e.repeat) window.chrome.webview.postMessage('window-fullscreen'); });}");
             core.NavigationCompleted += delegate(object s, CoreWebView2NavigationCompletedEventArgs e)
             {
                 if (e.WebErrorStatus == CoreWebView2WebErrorStatus.OperationCanceled) return;

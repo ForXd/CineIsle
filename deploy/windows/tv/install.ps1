@@ -2,7 +2,8 @@
 param(
     [string]$Root = 'D:\CineIsle',
     [string]$SdkPackage,
-    [string]$RemoteDeviceId
+    [string]$RemoteDeviceId,
+    [switch]$BluetoothAudio
 )
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -39,6 +40,7 @@ try {
         if (!$proc.WaitForExit(5000)) { throw 'Please close CineIsle TV and run setup again.' }
     }
     Copy-Item "$work\CineIsleTV.exe","$libs\Microsoft.Web.WebView2.Core.dll","$libs\Microsoft.Web.WebView2.WinForms.dll","$work\sdk\runtimes\win-x64\native\WebView2Loader.dll","$work\sdk\LICENSE.txt","$work\sdk\NOTICE.txt" $dir -Force
+    if ($BluetoothAudio) { New-Item -ItemType File -Force "$dir\bluetooth-audio" | Out-Null }
     & icacls.exe $dir /grant:r ("*" + $user.User.Value + ':(OI)(CI)RX') | Out-Null
     if ($LASTEXITCODE) { throw 'Failed to grant desktop user read access' }
 } finally { Remove-Item -LiteralPath $work -Recurse -Force }
@@ -74,6 +76,20 @@ if ($RemoteDeviceId) {
         $mapping = $device.Mappings | Where-Object Button -eq 'YouTube' | Select-Object -First 1
         if (!$mapping) { throw 'The selected remote has no YouTube mapping.' }
         $mapping.SingleClick = @{Action='CustomShortcut'; Shortcut='Ctrl+Alt+F10'}
+        $profiles = @($device.ApplicationButtonProfiles | Where-Object { $_ })
+        $tvProfile = $profiles | Where-Object ExecutablePath -eq $exe | Select-Object -First 1
+        if (!$tvProfile) {
+            $tvProfile = [pscustomobject]@{ExecutablePath=$exe; Overrides=@()}
+            $device | Add-Member -Force -NotePropertyName ApplicationButtonProfiles -NotePropertyValue ($profiles + @($tvProfile))
+        }
+        foreach ($pair in @{Input='F';Netflix='E'}.GetEnumerator()) {
+            $binding = $tvProfile.Overrides | Where-Object Button -eq $pair.Key | Select-Object -First 1
+            if (!$binding) {
+                $binding = [pscustomobject]@{Button=$pair.Key}
+                $tvProfile.Overrides = @($tvProfile.Overrides | Where-Object { $_ }) + @($binding)
+            }
+            $binding | Add-Member -Force -NotePropertyName SingleClick -NotePropertyValue @{Action='CustomShortcut'; Shortcut=$pair.Value}
+        }
         $temp = "$config.cineisle.tmp"
         [IO.File]::WriteAllText($temp, ($c | ConvertTo-Json -Depth 64), [Text.UTF8Encoding]::new($false))
         [IO.File]::Replace($temp, $config, "$config.before-cineisle-tv")
