@@ -63,6 +63,14 @@ bun run build && launchctl kickstart -k gui/$(id -u)/local.cineisle
 
 更新时先构建，再使用 `Stop-ScheduledTask` / `Start-ScheduledTask` 重启 `CineIsle-App`。Nginx 配置位于 `runtime\nginx-1.31.8\conf\nginx.conf`，修改后先 `nginx -t` 再重载。
 
+### Windows 全屏电视应用
+
+在要用遥控器的 Windows x64 桌面账户中，以管理员 PowerShell 执行 `D:\CineIsle\app\deploy\windows\tv\install.ps1`。安装器使用系统 .NET Framework 编译桌面端，并校验 Microsoft WebView2 SDK。运行需要已安装的 Evergreen WebView2 Runtime。
+
+登录 Windows 后，「CineIsle TV」会全屏打开本机节目单。也可以从桌面或开始菜单启动。首次进入时使用站点密码，应用的登录状态、播放源设置和观看记录保存在当前账户的独立配置目录。遥控器可在节目单选择「退出应用」，键盘可按 Alt+F4。
+
+已使用本项目的 Remote Buddy 登录任务时，给安装器传入 `-RemoteDeviceId <已配对设备的 ID>` 可将这只遥控器的 YouTube 单击设为启动或唤回电视应用。
+
 ## 功能
 
 - 影片发现：大幅精选海报、分类筛选、推荐列表、观看历史续播。

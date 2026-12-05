@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { Button } from '@astryxdesign/core/Button';
 import { TextInput } from '@astryxdesign/core/TextInput';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   Broadcast,
@@ -25,6 +25,11 @@ import { cn } from '@/lib/utils';
 export function Header({ showSearch = false }: { showSearch?: boolean }) {
   const router = useRouter();
   const pathname = usePathname();
+  const [desktopExit, setDesktopExit] = useState<(() => void) | null>(null);
+  useEffect(() => {
+    const close = (window as Window & { closeCineIsleTV?: () => void }).closeCineIsleTV;
+    if (typeof close === 'function') setDesktopExit(() => close);
+  }, []);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -71,10 +76,17 @@ export function Header({ showSearch = false }: { showSearch?: boolean }) {
             <GearSix aria-hidden />
             设置
           </button>
-          <Link href="/" className="tv-exit">
-            <SignOut aria-hidden />
-            退出遥控模式
-          </Link>
+          {desktopExit ? (
+            <button type="button" className="tv-exit" onClick={desktopExit}>
+              <SignOut aria-hidden />
+              退出应用
+            </button>
+          ) : (
+            <Link href="/" className="tv-exit">
+              <SignOut aria-hidden />
+              退出遥控模式
+            </Link>
+          )}
         </header>
         <SourceManagerDrawer open={settingsOpen} onClose={() => setSettingsOpen(false)} />
       </>
