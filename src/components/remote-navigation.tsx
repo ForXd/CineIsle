@@ -81,24 +81,56 @@ export function RemoteNavigation() {
         markers.set(route, identify(el));
       }
     };
+    const previous = markers.get(route);
+    const awaitPrimary = route.startsWith('/tv/search?s=') || route === '/tv/watch';
+    let observer: MutationObserver | undefined;
+    let interacted = false;
+    const stopWaiting = () => {
+      interacted = true;
+      observer?.disconnect();
+    };
+    if (awaitPrimary) {
+      window.addEventListener('keydown', stopWaiting, true);
+      window.addEventListener('pointerdown', stopWaiting, true);
+    }
+    const moveTo = (element?: HTMLElement) => {
+      element?.focus({ preventScroll: true });
+      element?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    };
     const frame = requestAnimationFrame(() => {
       if (
+        interacted ||
         !document.documentElement.dataset.remote ||
         document.querySelector('[aria-modal="true"],dialog[open]')
       )
         return;
       const items = Array.from(document.querySelectorAll<HTMLElement>(controls)).filter(visible);
+      if (awaitPrimary && !items.some((el) => el.hasAttribute('data-remote-start'))) {
+        observer = new MutationObserver(() => {
+          const primary = document.querySelector<HTMLElement>('[data-remote-start]');
+          if (!primary || !visible(primary)) return;
+          observer?.disconnect();
+          if (document.querySelector('[aria-modal="true"],dialog[open]')) return;
+          const restored = Array.from(document.querySelectorAll<HTMLElement>(controls)).find(
+            (el) => identify(el) === previous && visible(el)
+          );
+          moveTo(restored ?? primary);
+        });
+        observer.observe(document.body, { subtree: true, childList: true });
+      }
       const destination =
-        items.find((el) => identify(el) === markers.get(route)) ??
+        items.find((el) => identify(el) === previous) ??
         items.find((el) => el.hasAttribute('data-remote-start')) ??
         items.find((el) => el.matches('[aria-current="page"]')) ??
         items[0];
-      destination?.focus({ preventScroll: true });
-      destination?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      moveTo(destination);
     });
     document.addEventListener('focusin', record);
     return () => {
       cancelAnimationFrame(frame);
+      observer?.disconnect();
+      window.removeEventListener('keydown', stopWaiting, true);
+      window.removeEventListener('pointerdown', stopWaiting, true);
       document.removeEventListener('focusin', record);
     };
   }, [route, tvMode]);

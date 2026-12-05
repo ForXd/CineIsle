@@ -5,6 +5,7 @@ import { useTvMode } from '@/components/use-tv-mode';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
+import { TvSearchResults } from '@/components/tv-search-results';
 import { Header } from '@/components/header';
 import { RecommendSection } from '@/components/douban-section';
 import { DetailModal } from '@/components/detail-modal';
@@ -56,7 +57,14 @@ function HomeContent() {
   const [input, setInput] = useState(urlQuery);
   const [detailItem, setDetailItem] = useState<SearchResultItem | null>(null);
   /** 流式搜索中已结算的源（data 就绪前用于增量渲染） */
-  const [streamedOutcomes, setStreamedOutcomes] = useState<SourceSearchOutcome[]>([]);
+  const [stream, setStream] = useState<{ query: string; outcomes: SourceSearchOutcome[] }>({
+    query: '',
+    outcomes: [],
+  });
+  const streamedOutcomes = useMemo(
+    () => (stream.query === urlQuery ? stream.outcomes : []),
+    [stream, urlQuery]
+  );
   const inputRef = useRef<HTMLInputElement>(null);
 
   // URL 驱动搜索：?s= 变化时回填输入框
@@ -106,12 +114,17 @@ function HomeContent() {
     queryKey: ['search', urlQuery, selectedKeys, yellowFilter],
     // 与 runSearch 的截断规则保持一致：顶栏搜索 / 手动构造长链接不会绕过上限
     queryFn: ({ signal }) => {
-      setStreamedOutcomes([]);
+      setStream({ query: urlQuery, outcomes: [] });
       return api.search(urlQuery.slice(0, 100), selectedSources, yellowFilter, {
         signal,
         // 逐源结算即更新：结果边搜边渲染，同时滚动健康度
         onSource: (outcome) => {
-          setStreamedOutcomes((prev) => [...prev, outcome]);
+          if (signal.aborted) return;
+          setStream((prev) =>
+            prev.query === urlQuery
+              ? { query: urlQuery, outcomes: [...prev.outcomes, outcome] }
+              : prev
+          );
           for (const ev of useAppStore.getState().recordSourceHealth([outcome])) {
             toast(
               ev.permanent
@@ -172,6 +185,40 @@ function HomeContent() {
   const visibleGroups = useMemo(() => groups.slice(0, visibleCount), [groups, visibleCount]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: A new result group resets pagination to the first page.
   useEffect(() => setVisibleCount(RESULT_PAGE_SIZE), [groups]);
+
+  const notices = (
+    <>
+      {failures.length > 0 && (
+        <div className="mb-3 text-xs bg-chip rounded-lg px-3 py-2 flex flex-wrap gap-x-3 gap-y-1">
+          <span className="text-faint">
+            {isSearching ? '以下源暂时无响应：' : '部分点播源请求失败：'}
+          </span>
+          {failures.map((f) => (
+            <span key={f.sourceKey} className={f.timedOut ? 'text-warning' : 'text-faint'}>
+              {f.timedOut ? '⏱' : '✗'} {sourceName(f.sourceKey)}
+              {f.timedOut ? ' 超时' : ''}
+            </span>
+          ))}
+        </div>
+      )}
+
+      {disabledSources.length > 0 && (
+        <div className="mb-3 text-xs text-faint bg-chip rounded-lg px-3 py-2">
+          {disabledSources.length} 个源因连续超时/失败已暂停参与搜索（临时停用的到期自动恢复，
+          长期停用的需在设置中手动恢复）：
+          {disabledSources.map((key) => sourceName(key)).join('、')}
+        </div>
+      )}
+
+      {offSubscriptionSources.length > 0 && (
+        <div className="mb-3 text-xs text-faint bg-chip rounded-lg px-3 py-2">
+          {offSubscriptionSources.length} 个源所属的订阅已停用，未参与本次搜索（在设置 →
+          数据源订阅中可重新启用）：
+          {offSubscriptionSources.map((key) => sourceName(key)).join('、')}
+        </div>
+      )}
+    </>
+  );
 
   return (
     <div className="cinema-shell min-h-screen flex flex-col">
@@ -304,50 +351,37 @@ function HomeContent() {
               </h2>
             </div>
 
-            {failures.length > 0 && (
-              <div className="mb-3 text-xs bg-chip rounded-lg px-3 py-2 flex flex-wrap gap-x-3 gap-y-1">
-                <span className="text-faint">
-                  {isSearching ? '以下源暂时无响应：' : '部分点播源请求失败：'}
-                </span>
-                {failures.map((f) => (
-                  <span key={f.sourceKey} className={f.timedOut ? 'text-warning' : 'text-faint'}>
-                    {f.timedOut ? '⏱' : '✗'} {sourceName(f.sourceKey)}
-                    {f.timedOut ? ' 超时' : ''}
-                  </span>
-                ))}
-              </div>
-            )}
-
-            {disabledSources.length > 0 && (
-              <div className="mb-3 text-xs text-faint bg-chip rounded-lg px-3 py-2">
-                {disabledSources.length} 个源因连续超时/失败已暂停参与搜索（临时停用的到期自动恢复，
-                长期停用的需在设置中手动恢复）：
-                {disabledSources.map((key) => sourceName(key)).join('、')}
-              </div>
-            )}
-
-            {offSubscriptionSources.length > 0 && (
-              <div className="mb-3 text-xs text-faint bg-chip rounded-lg px-3 py-2">
-                {offSubscriptionSources.length} 个源所属的订阅已停用，未参与本次搜索（在设置 →
-                数据源订阅中可重新启用）：
-                {offSubscriptionSources.map((key) => sourceName(key)).join('、')}
-              </div>
-            )}
+            {tvMode
+              ? failures.length + disabledSources.length + offSubscriptionSources.length > 0 && (
+                  <details className="tv-source-notices">
+                    <summary>查看片源状态</summary>
+                    {notices}
+                  </details>
+                )
+              : notices}
 
             {selectedSources.length === 0 ? (
               <NoSourceGuide hasSources={customAPIs.length > 0 || envSources.length > 0} />
             ) : list.length > 0 ? (
               <>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 items-start">
-                  {visibleGroups.map((group) => (
-                    <AggregatedCard
-                      key={group.key}
-                      group={group}
-                      sources={selectedSources}
-                      onOpen={(item) => setDetailItem(item)}
-                    />
-                  ))}
-                </div>
+                {tvMode ? (
+                  <TvSearchResults
+                    key={urlQuery}
+                    groups={visibleGroups}
+                    sources={selectedSources}
+                  />
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 items-start">
+                    {visibleGroups.map((group) => (
+                      <AggregatedCard
+                        key={group.key}
+                        group={group}
+                        sources={selectedSources}
+                        onOpen={(item) => setDetailItem(item)}
+                      />
+                    ))}
+                  </div>
+                )}
                 {groups.length > visibleCount && (
                   <div className="flex justify-center mt-4">
                     <button
