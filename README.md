@@ -118,3 +118,11 @@ GitHub Actions 独立执行检查、测试和构建。发布使用本仓库版�
 - 安装和安全审计使用 npm 官方注册表；`bun run audit` 检查整个依赖树。
 
 品牌、仓库与发布产物统一使用 CineIsle；为保留已有用户设置和观看记录，浏览器持久化键及 LibreTV 配置交换格式沿用原有标识。
+
+## Chromecast 实体遥控器
+
+将遥控器配对到运行浏览器的电脑。CineIsle 根据控件在屏幕上的位置处理方向键，Enter 激活当前按钮或链接。点播和直播播放器都有可聚焦的「播放 / 暂停」按钮。
+
+- **macOS**：[Remote Buddy](https://github.com/zfdang/remote-buddy) 支持 G9N9N。对于 HID 版本 `0x011B`，在应用的「遥控器连接」中查看按键接入方式。短报文批次使用应用提供的蓝牙日志恢复，此模式的系统描述文件会开启蓝牙子系统的私有调试日志。在「按键映射」中选中使用的浏览器，把单击上、下、左、右设为对应方向键，确认设为 Return，返回设为 Escape。Chrome 和 Safari 的预设可能把上下键设为滚动，需要改为方向键。
+- **Windows**：在播放电脑的登录桌面运行 [Remote Buddy Windows](https://github.com/zfdang/remote-buddy-windows)。选择 Chromecast G9N9N，默认单击映射已包含四个方向键、Enter 和 Escape。短报文采集使用 BthPort ETW，首次配置可能需要管理员授权。遥控器只用于网页导航时无需配置语音输入。
+- 验证时先看 Remote Buddy 能否分别识别方向键和确认键，再在浏览器内从首页移到「直播」并确认。Escape 可关闭支持该键的站内弹窗。

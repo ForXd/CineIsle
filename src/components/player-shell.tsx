@@ -822,7 +822,13 @@ export function PlayerShell({
     const shortcuts = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
       // 输入框或按钮获得焦点时不劫持按键：否则空格会吞掉按钮的默认激活
-      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.closest('button'))
+      if (
+        e.defaultPrevented ||
+        target.isContentEditable ||
+        target.closest(
+          'button,a,input,textarea,select,[role="dialog"],[role="alertdialog"],[tabindex]'
+        )
+      )
         return;
       const current = artRef.current;
       if (!current) return;
@@ -1107,6 +1113,14 @@ export function PlayerShell({
 
   return (
     <div className="relative w-full h-full">
+      <button
+        type="button"
+        className="remote-play-control"
+        onClick={() => artRef.current?.toggle()}
+        aria-label="播放或暂停"
+      >
+        播放 / 暂停
+      </button>
       <div ref={containerRef} className="w-full h-full" style={{ WebkitTouchCallout: 'none' }} />
       {showPoster && !error && (
         <div

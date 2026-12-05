@@ -402,6 +402,14 @@ export function LivePlayer({ url, title, onPrevChannel, onNextChannel }: LivePla
 
   return (
     <div className="relative w-full h-full">
+      <button
+        type="button"
+        className="remote-play-control"
+        onClick={() => artRef.current?.toggle()}
+        aria-label="播放或暂停"
+      >
+        播放 / 暂停
+      </button>
       <div ref={containerRef} className="w-full h-full" />
       {/* 起播前的品牌占位图 */}
       {showPoster && !error && (

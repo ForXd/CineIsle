@@ -1033,3 +1033,21 @@ body {
     margin-top: 4px;
   }
 }
+
+.remote-play-control {
+  position: absolute;
+  z-index: 20;
+  top: 1rem;
+  left: 1rem;
+  padding: 0.65rem 1rem;
+  border-radius: 2rem;
+  color: white;
+  background: #16120e;
+  opacity: 0;
+  pointer-events: none;
+}
+.remote-play-control:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+  outline: 3px solid #ffda97;
+}
