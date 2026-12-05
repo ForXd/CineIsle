@@ -1,5 +1,7 @@
 'use client';
 
+import { useTvMode } from '@/components/use-tv-mode';
+
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
@@ -42,6 +44,7 @@ export default function LivePage() {
 function LiveContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
+  const tvMode = useTvMode();
   // 精确订阅所需字段：任何其他 store 变化（如测活写回）不应触发本组件重渲染
   const liveSelectedUrls = useAppStore((s) => s.liveSelectedUrls);
   const liveEnvSources = useAppStore((s) => s.liveEnvSources);
@@ -142,7 +145,7 @@ function LiveContent() {
       if (c.group) sp.set('group', c.group);
       if (c.tvgId) sp.set('tvgId', c.tvgId);
       if (c.epg) sp.set('epg', c.epg);
-      router.replace(`/live?${sp.toString()}`, { scroll: false });
+      router.replace(`${tvMode ? '/tv' : ''}/live?${sp.toString()}`, { scroll: false });
       useAppStore.getState().addLiveRecent({
         url: c.url,
         name: c.name,
@@ -153,7 +156,7 @@ function LiveContent() {
         sourceUrl: c.sourceUrl,
       });
     },
-    [router]
+    [router, tvMode]
   );
 
   const handleFilteredChange = useCallback((list: LiveChannelItem[]) => {

@@ -85,7 +85,8 @@
   color-scheme: light;
 }
 
-.dark {
+.dark,
+.tv-mode {
   --c-page: 13 12 10;
   --c-surface: 23 21 18;
   --c-surface-raised: 31 28 24;
@@ -1299,4 +1300,11 @@ body:has(.remote-theater) {
 }
 .playback-remote button:disabled {
   opacity: 0.45;
+}
+
+.primary-navigation .tv-launch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  white-space: nowrap;
 }

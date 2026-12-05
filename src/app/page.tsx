@@ -1,5 +1,7 @@
 'use client';
 
+import { useTvMode } from '@/components/use-tv-mode';
+
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
@@ -40,6 +42,7 @@ export default function HomePage() {
 function HomeContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
+  const tvMode = useTvMode();
   const { toast } = useToast();
   const urlQuery = searchParams.get('s') || '';
   // 精确订阅所需字段（对齐 live 页的做法）：搜索流式期间逐源写健康度、
@@ -139,7 +142,7 @@ function HomeContent() {
       toast('请先在设置中添加并勾选点播源', 'warning');
       return;
     }
-    router.push(`/?s=${encodeURIComponent(query)}`, { scroll: false });
+    router.push(`${tvMode ? '/tv/search' : '/'}?s=${encodeURIComponent(query)}`, { scroll: false });
     searchHistory.record(query);
   };
 
@@ -176,10 +179,14 @@ function HomeContent() {
 
       <main className="relative flex-1 w-full mx-auto discovery-main">
         {/* 搜索区 */}
-        <section className={cn('flex flex-col items-center', urlQuery ? 'mb-6' : 'hidden')}>
+        <section
+          className={cn('flex flex-col items-center', urlQuery || tvMode ? 'mb-6' : 'hidden')}
+        >
           {!urlQuery && (
             <header className="text-center mb-6">
-              <h1 className="text-4xl sm:text-5xl font-bold brand-gradient">映屿 CineIsle</h1>
+              <h1 className="text-4xl sm:text-5xl font-bold">
+                {tvMode ? '搜索节目' : '映屿 CineIsle'}
+              </h1>
             </header>
           )}
           {urlQuery && <h1 className="sr-only">映屿 CineIsle 视频搜索</h1>}
@@ -209,6 +216,7 @@ function HomeContent() {
                 )}
               >
                 <input
+                  data-remote-start={tvMode && !urlQuery ? true : undefined}
                   ref={inputRef}
                   className="flex-1 min-w-0 pr-2 bg-transparent text-sm text-content placeholder:text-faint focus:outline-none"
                   placeholder="输入影片名称..."
@@ -366,7 +374,7 @@ function HomeContent() {
         )}
 
         {/* 首页推荐（有搜索时隐藏） */}
-        {!urlQuery && (
+        {!urlQuery && !tvMode && (
           <RecommendSection
             onPick={(title) => {
               setInput(title);

@@ -1,5 +1,7 @@
 'use client';
 
+import { useTvMode } from '@/components/use-tv-mode';
+
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api } from '@/lib/client-api';
@@ -51,6 +53,7 @@ export function SwitchSourceModal({
 }) {
   const store = useAppStore();
   const router = useRouter();
+  const tvMode = useTvMode();
   const { toast } = useToast();
   const [candidates, setCandidates] = useState<Candidate[]>([]);
   const [phase, setPhase] = useState<'searching' | 'testing' | 'done'>('searching');
@@ -267,6 +270,7 @@ export function SwitchSourceModal({
     onClose(); // 先关闭面板，避免路由参数变化后弹窗残留旧数据
     router.push(
       buildWatchUrl({
+        tvMode,
         sourceKey: c.source.key,
         vodId: c.result.vodId,
         index: targetIndex,

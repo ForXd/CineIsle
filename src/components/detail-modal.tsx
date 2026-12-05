@@ -1,5 +1,7 @@
 'use client';
 
+import { useTvMode } from '@/components/use-tv-mode';
+
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api } from '@/lib/client-api';
@@ -30,6 +32,7 @@ export function DetailModal({
 }) {
   const store = useAppStore();
   const router = useRouter();
+  const tvMode = useTvMode();
   const { toast } = useToast();
   const [detail, setDetail] = useState<VideoDetail | null>(null);
   const [loading, setLoading] = useState(false);
@@ -111,6 +114,7 @@ export function DetailModal({
     addSearchHistory(item.name).catch(() => {});
     router.push(
       buildWatchUrl({
+        tvMode,
         sourceKey: item.sourceKey,
         vodId: item.vodId,
         index,

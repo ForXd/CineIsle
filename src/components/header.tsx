@@ -5,6 +5,7 @@ import { Button } from '@astryxdesign/core/Button';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
+import { Television } from '@phosphor-icons/react';
 import { ThemeToggle } from './theme';
 import { SourceManagerDrawer } from './source-manager';
 import { HistoryPanel } from './history-panel';
@@ -37,6 +38,37 @@ export function Header({ showSearch = false }: { showSearch?: boolean }) {
     submitSearch(text);
   };
 
+  if (pathname === '/tv' || pathname.startsWith('/tv/')) {
+    return (
+      <>
+        <header className="tv-header">
+          <Link className="tv-brand" href="/tv">
+            <Television weight="fill" aria-hidden />
+            CINEISLE
+          </Link>
+          <nav aria-label="电视导航">
+            {[
+              ['/tv', '节目单'],
+              ['/tv/live', '直播'],
+              ['/tv/search', '搜索'],
+            ].map(([href, label]) => (
+              <Link key={href} href={href} aria-current={pathname === href ? 'page' : undefined}>
+                {label}
+              </Link>
+            ))}
+          </nav>
+          <button className="tv-settings" type="button" onClick={() => setSettingsOpen(true)}>
+            设置
+          </button>
+          <Link href="/" className="tv-exit">
+            退出遥控模式
+          </Link>
+        </header>
+        <SourceManagerDrawer open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      </>
+    );
+  }
+
   return (
     <>
       <header className="sticky top-0 z-40 bg-surface/90 backdrop-blur border-b border-line">
@@ -55,6 +87,10 @@ export function Header({ showSearch = false }: { showSearch?: boolean }) {
             <HeaderLink href="/live" active={pathname === '/live'}>
               直播
             </HeaderLink>
+            <Link className="tv-launch" href="/tv">
+              <Television size={19} aria-hidden />
+              遥控模式
+            </Link>
             <HeaderLink href="/about" active={pathname === '/about'}>
               关于
             </HeaderLink>

@@ -94,6 +94,7 @@ export function hostnameOf(url: string): string {
 
 /** 为分享链接等场景构造观看页 URL */
 export function buildWatchUrl(params: {
+  tvMode?: boolean;
   sourceKey: string;
   vodId?: string;
   index?: number;
@@ -110,5 +111,5 @@ export function buildWatchUrl(params: {
   if (params.episodeUrl) sp.set('url', params.episodeUrl);
   if (params.sourceUrl) sp.set('sourceUrl', params.sourceUrl);
   if (params.detail) sp.set('detail', params.detail);
-  return `/watch?${sp.toString()}`;
+  return `${params.tvMode ? '/tv' : ''}/watch?${sp.toString()}`;
 }

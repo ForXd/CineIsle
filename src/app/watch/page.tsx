@@ -1,5 +1,7 @@
 'use client';
 
+import { useTvMode } from '@/components/use-tv-mode';
+
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -52,6 +54,7 @@ export default function WatchPage() {
 function WatchContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
+  const tvMode = useTvMode();
   const store = useAppStore();
   const { verified } = useAuth();
   const { toast } = useToast();
@@ -154,9 +157,9 @@ function WatchContent() {
       sp.set('index', String(index));
       sp.set('url', episodes[index] || directUrl);
       sp.delete('position');
-      router.replace(`/watch?${sp.toString()}`, { scroll: false });
+      router.replace(`${tvMode ? '/tv' : ''}/watch?${sp.toString()}`, { scroll: false });
     },
-    [router, searchParams, episodes, directUrl]
+    [router, searchParams, episodes, directUrl, tvMode]
   );
 
   // 进度恢复优先级：URL position 参数 > IndexedDB 记录
@@ -290,7 +293,7 @@ function WatchContent() {
           <p className="text-sm text-muted mb-4">
             该视频来自点播源「{sourceKey}」，但它可能已被删除。请在设置中重新添加后重试。
           </p>
-          <Link href="/" className="btn-primary">
+          <Link href={tvMode ? '/tv' : '/'} className="btn-primary">
             返回首页
           </Link>
         </div>
@@ -561,13 +564,14 @@ function EpisodeButton({
 
 function BackButton() {
   const router = useRouter();
+  const tvMode = useTvMode();
   return (
     <button
       type="button"
       className="p-2 -ml-2 rounded-md text-muted hover:text-content hover:bg-hover transition-colors"
       onClick={() => {
         if (window.history.length > 1) router.back();
-        else router.push('/');
+        else router.push(tvMode ? '/tv' : '/');
       }}
       aria-label="返回"
     >
@@ -586,9 +590,10 @@ function BackButton() {
 
 /** 首页按钮：直达首页，避免从外链进入时逐级 back */
 function HomeButton() {
+  const tvMode = useTvMode();
   return (
     <Link
-      href="/"
+      href={tvMode ? '/tv' : '/'}
       className="p-2 rounded-md text-muted hover:text-content hover:bg-hover transition-colors"
       aria-label="回首页"
       title="回首页"

@@ -1,5 +1,7 @@
 'use client';
 
+import { useTvMode } from '@/components/use-tv-mode';
+
 import { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import Link from 'next/link';
@@ -137,6 +139,7 @@ export function HistoryPanel({ open, onClose }: { open: boolean; onClose: () => 
 }
 
 function HistoryItem({ item }: { item: HistoryEntry }) {
+  const tvMode = useTvMode();
   // 精确订阅：整份 useAppStore() 会让每条历史在任意 store 变化（搜索健康度、测活写回等）时重渲染
   const imageProxyMode = useAppStore((s) => s.imageProxyMode);
   const customImageProxy = useAppStore((s) => s.customImageProxy);
@@ -151,6 +154,7 @@ function HistoryItem({ item }: { item: HistoryEntry }) {
   const percent = hasPercent ? Math.round((item.playbackPosition / item.duration) * 100) : 0;
 
   const href = buildWatchUrl({
+    tvMode,
     sourceKey: item.sourceKey,
     vodId: item.vodId,
     index: item.episodeIndex,

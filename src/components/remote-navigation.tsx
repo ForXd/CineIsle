@@ -58,9 +58,14 @@ export function RemoteNavigation() {
   const router = useRouter();
   const pathname = usePathname();
   const search = useSearchParams().get('s');
-  const route = pathname === '/' && search ? `/?s=${encodeURIComponent(search)}` : pathname;
+  const tvMode = pathname === '/tv' || pathname.startsWith('/tv/');
+  const route =
+    (pathname === '/' || pathname === '/tv/search') && search
+      ? `${pathname}?s=${encodeURIComponent(search)}`
+      : pathname;
   const remembered = useRef(new Map<string, string>());
   useEffect(() => {
+    if (tvMode) document.documentElement.dataset.remote = 'true';
     const markers = remembered.current;
     const identify = (el: HTMLElement) =>
       el.dataset.remoteId || el.getAttribute('aria-label') || el.textContent?.trim() || '';
@@ -96,16 +101,21 @@ export function RemoteNavigation() {
       cancelAnimationFrame(frame);
       document.removeEventListener('focusin', record);
     };
-  }, [route]);
+  }, [route, tvMode]);
   useEffect(() => {
     let lastBrowseUrl = '/';
+    let lastTvBrowse = '/tv';
+    let lastGuide = '/tv';
     let beforeInput: HTMLElement | null = null;
     const rememberBrowse = () => {
+      if (location.pathname === '/tv') lastGuide = location.pathname + location.search;
+      if (location.pathname === '/tv' || location.pathname === '/tv/search')
+        lastTvBrowse = location.pathname + location.search;
       if (location.pathname === '/') lastBrowseUrl = location.pathname + location.search;
     };
     const pointer = () => {
       rememberBrowse();
-      delete document.documentElement.dataset.remote;
+      if (!document.querySelector('.tv-mode')) delete document.documentElement.dataset.remote;
     };
     const guardRepeat = (event: KeyboardEvent) => {
       if (
@@ -163,6 +173,16 @@ export function RemoteNavigation() {
           return;
         }
         if (
+          !dialog &&
+          location.pathname === '/tv/search' &&
+          current.matches('input') &&
+          !current.matches('[aria-expanded="true"]')
+        ) {
+          event.preventDefault();
+          router.replace(lastGuide);
+          return;
+        }
+        if (
           dialog ||
           current.isContentEditable ||
           current.matches('input,textarea,select,[aria-expanded="true"]')
@@ -173,7 +193,13 @@ export function RemoteNavigation() {
           (location.pathname !== '/' || location.search)
         ) {
           event.preventDefault();
-          router.replace(location.pathname === '/watch' ? lastBrowseUrl : '/');
+          if (location.pathname === '/tv') {
+            document.querySelector<HTMLElement>('.tv-exit')?.focus();
+          } else if (location.pathname === '/tv/watch') router.replace(lastTvBrowse);
+          else if (location.pathname.startsWith('/tv/')) {
+            const channel = new URLSearchParams(location.search).get('channel');
+            router.replace(channel ? `/tv?channel=${encodeURIComponent(channel)}` : lastGuide);
+          } else router.replace(location.pathname === '/watch' ? lastBrowseUrl : '/');
         }
         return;
       }
