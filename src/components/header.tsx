@@ -5,7 +5,14 @@ import { Button } from '@astryxdesign/core/Button';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { Television } from '@phosphor-icons/react';
+import {
+  Broadcast,
+  GearSix,
+  House,
+  MagnifyingGlass,
+  SignOut,
+  Television,
+} from '@phosphor-icons/react';
 import { ThemeToggle } from './theme';
 import { SourceManagerDrawer } from './source-manager';
 import { HistoryPanel } from './history-panel';
@@ -47,20 +54,25 @@ export function Header({ showSearch = false }: { showSearch?: boolean }) {
             CINEISLE
           </Link>
           <nav aria-label="电视导航">
-            {[
-              ['/tv', '节目单'],
-              ['/tv/live', '直播'],
-              ['/tv/search', '搜索'],
-            ].map(([href, label]) => (
+            {(
+              [
+                ['/tv', '节目单', House],
+                ['/tv/live', '直播', Broadcast],
+                ['/tv/search', '搜索', MagnifyingGlass],
+              ] as const
+            ).map(([href, label, Glyph]) => (
               <Link key={href} href={href} aria-current={pathname === href ? 'page' : undefined}>
+                <Glyph aria-hidden weight={pathname === href ? 'fill' : 'regular'} />
                 {label}
               </Link>
             ))}
           </nav>
           <button className="tv-settings" type="button" onClick={() => setSettingsOpen(true)}>
+            <GearSix aria-hidden />
             设置
           </button>
           <Link href="/" className="tv-exit">
+            <SignOut aria-hidden />
             退出遥控模式
           </Link>
         </header>

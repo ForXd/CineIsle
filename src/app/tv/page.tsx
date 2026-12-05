@@ -5,7 +5,14 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { CaretRight, Play, Star } from '@phosphor-icons/react';
+import {
+  CaretLeft,
+  CaretRight,
+  FilmSlate,
+  MagnifyingGlass,
+  Play,
+  Star,
+} from '@phosphor-icons/react';
 import { Header } from '@/components/header';
 import { SmartImage } from '@/components/smart-image';
 import { api } from '@/lib/client-api';
@@ -16,7 +23,14 @@ import { buildWatchUrl, formatTime } from '@/lib/utils';
 const movies = { id: 'movies', title: '电影', list: 'douban_movie_weekly' };
 const shows = { id: 'series', title: '剧集', list: 'douban_tv_chinese' };
 const history = { id: 'history', title: '继续观看', list: '' };
-type Program = { id: string; title: string; cover?: string; detail?: string; href: string };
+type Program = {
+  id: string;
+  title: string;
+  cover?: string;
+  detail?: string;
+  href: string;
+  progress?: number;
+};
 
 function Guide() {
   const params = useSearchParams();
@@ -63,6 +77,10 @@ function Guide() {
           id: entry.id,
           title: entry.title,
           cover: entry.pic,
+          progress:
+            entry.duration > 0
+              ? Math.max(0, Math.min(100, (100 * entry.playbackPosition) / entry.duration))
+              : undefined,
           detail: `第 ${entry.episodeIndex + 1} 集 · ${formatTime(entry.playbackPosition)}`,
           href: buildWatchUrl({
             tvMode: true,
@@ -84,6 +102,33 @@ function Guide() {
   const selected = programs.find((p) => p.id === previewId) ?? programs[0];
   const menu = useRef<HTMLElement>(null);
   const list = useRef<HTMLDivElement>(null);
+  const [railEdges, setRailEdges] = useState({ start: true, end: true });
+  useEffect(() => {
+    const node = list.current;
+    if (!node || !programs.length) return;
+    const sync = () => {
+      const start = node.scrollLeft < 2;
+      const end = node.scrollLeft + node.clientWidth >= node.scrollWidth - 2;
+      setRailEdges((old) => (old.start === start && old.end === end ? old : { start, end }));
+    };
+    const observer = new ResizeObserver(sync);
+    observer.observe(node);
+    sync();
+    node.addEventListener('scroll', sync, { passive: true });
+    return () => {
+      observer.disconnect();
+      node.removeEventListener('scroll', sync);
+    };
+  }, [programs.length]);
+  const scrollRail = (direction: number) => {
+    const node = list.current;
+    node?.scrollBy({
+      left: direction * node.clientWidth * 0.85,
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? 'instant'
+        : 'smooth',
+    });
+  };
   const pendingCategory = useRef<string | null>(null);
   const enterPrograms = useCallback(
     () => list.current?.querySelector<HTMLElement>('a,button')?.focus(),
@@ -116,11 +161,21 @@ function Guide() {
             />
           )}
           <div className="tv-preview-copy">
-            <p>{resume ? '继续观看' : `${category.title}节目单`}</p>
-            <h1>{selected?.title ?? '电视节目单'}</h1>
+            <p className="tv-category-name">{resume ? '继续观看' : `${category.title}节目单`}</p>
+            <h1>{selected?.title ?? (resume ? '继续观看' : '电视节目单')}</h1>
+            {selected?.detail && (
+              <div className="tv-meta">
+                {!resume && <Star weight="fill" aria-hidden />}
+                {selected.detail}
+              </div>
+            )}
             {selected && (
               <Link href={selected.href} className="tv-play">
-                <Play weight="fill" aria-hidden />
+                {resume ? (
+                  <Play weight="fill" aria-hidden />
+                ) : (
+                  <MagnifyingGlass weight="bold" aria-hidden />
+                )}
                 {resume ? '继续播放' : '查找片源'}
               </Link>
             )}
@@ -128,7 +183,7 @@ function Guide() {
         </div>
         <div className="tv-guide-columns">
           <nav className="tv-channels" aria-label="节目分类" ref={menu}>
-            <h2>节目分类</h2>
+            <h2 className="sr-only">节目分类</h2>
             {categories.map((item) => (
               <button
                 type="button"
@@ -136,7 +191,7 @@ function Guide() {
                 aria-pressed={item.id === category.id}
                 data-remote-start={item.id === category.id || undefined}
                 onKeyDown={(e) => {
-                  if (e.key !== 'ArrowRight') return;
+                  if (e.key !== 'ArrowDown') return;
                   e.preventDefault();
                   if (item.id === category.id) enterPrograms();
                   else {
@@ -151,37 +206,81 @@ function Guide() {
                 }}
               >
                 {item.title}
-                <CaretRight aria-hidden />
               </button>
             ))}
           </nav>
           <section className="tv-list" aria-label={`${category.title}节目`}>
             <div className="tv-list-heading">
-              <h2>{category.title}</h2>
+              <h2>{resume ? '接着上次看' : `${category.title}推荐`}</h2>
               {programs.length > 0 && <span>{programs.length} 部</span>}
+              {programs.length > 0 && !(railEdges.start && railEdges.end) && (
+                <div className="tv-shelf-controls">
+                  <button
+                    type="button"
+                    disabled={railEdges.start}
+                    aria-label="向前浏览节目"
+                    aria-controls="tv-programs"
+                    onClick={() => scrollRail(-1)}
+                  >
+                    <CaretLeft weight="bold" aria-hidden />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={railEdges.end}
+                    aria-label="向后浏览节目"
+                    aria-controls="tv-programs"
+                    onClick={() => scrollRail(1)}
+                  >
+                    <CaretRight weight="bold" aria-hidden />
+                  </button>
+                </div>
+              )}
             </div>
-            <div ref={list} className="tv-rows">
+            <div
+              id="tv-programs"
+              ref={list}
+              className={programs.length ? 'tv-rows' : 'tv-empty'}
+              data-remote-row={programs.length ? true : undefined}
+            >
               {programs.map((item, index) => (
                 <Link
                   key={item.id}
                   href={item.href}
                   className="tv-program"
                   data-remote-id={`program-${item.id}`}
+                  aria-label={item.title}
                   onFocus={() => setPreviewId(item.id)}
                   onKeyDown={(e) => {
-                    if (e.key === 'ArrowLeft') {
+                    if (e.key === 'ArrowUp') {
                       e.preventDefault();
                       menu.current?.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus();
                     }
                   }}
                 >
-                  <span className="tv-number">{String(index + 1).padStart(2, '0')}</span>
-                  <strong>{item.title}</strong>
-                  <span className="tv-detail">
-                    {!resume && item.detail && <Star aria-hidden />}
-                    {item.detail}
+                  <span className="tv-cover">
+                    <FilmSlate className="tv-placeholder" aria-hidden />
+                    {item.cover && (
+                      <SmartImage
+                        url={item.cover}
+                        mode={mode}
+                        customProxy={customProxy}
+                        alt=""
+                        loading={index < 5 ? 'eager' : 'lazy'}
+                      />
+                    )}
+                    {item.progress !== undefined && (
+                      <span className="tv-progress">
+                        <span style={{ width: `${item.progress}%` }} />
+                      </span>
+                    )}
                   </span>
-                  <CaretRight aria-hidden />
+                  <strong>{item.title}</strong>
+                  {item.detail && (
+                    <span className="tv-detail">
+                      {!resume && <Star weight="fill" aria-hidden />}
+                      {item.detail}
+                    </span>
+                  )}
                 </Link>
               ))}
               {!programs.length &&
@@ -212,13 +311,13 @@ function Guide() {
         </div>
         <footer className="tv-keys">
           <span>
-            <kbd>方向键</kbd>选择节目
+            <kbd>← →</kbd>浏览影片
           </span>
           <span>
             <kbd>确认</kbd>打开
           </span>
           <span>
-            <kbd>返回</kbd>上一级
+            <kbd>↑</kbd>返回分类
           </span>
         </footer>
       </main>
