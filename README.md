@@ -69,7 +69,7 @@ bun run build && launchctl kickstart -k gui/$(id -u)/local.cineisle
 
 登录 Windows 后，「CineIsle TV」会全屏打开本机节目单。也可以从桌面或开始菜单启动。首次进入时使用站点密码，应用的登录状态、播放源设置和观看记录保存在当前账户的独立配置目录。遥控器可在节目单选择「退出应用」，键盘可按 Alt+F4。
 
-已使用本项目的 Remote Buddy 登录任务时，给安装器传入 `-RemoteDeviceId <已配对设备的 ID>` 可将这只遥控器的 YouTube 单击设为启动或唤回电视应用。
+已使用本项目的 Remote Buddy 登录任务时，给安装器传入 `-RemoteDeviceId <已配对设备的 ID>` 可将这只遥控器的 YouTube 单击设为 Ctrl+Alt+F10。该快捷键由电视应用在 Windows 注册，可以从其他窗口唤回全屏，也可以在关闭电视窗口后重新打开。关闭窗口会释放播放器，快捷键监听随当前桌面会话保留。
 
 ## 功能
 

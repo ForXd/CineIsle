@@ -30,8 +30,13 @@ try {
     New-Item -ItemType Directory -Force $dir | Out-Null
     $current = Get-Process CineIsleTV -ErrorAction SilentlyContinue | Where-Object Path -eq $exe
     foreach ($proc in $current) {
-        [void]$proc.CloseMainWindow()
-        if (!$proc.WaitForExit(8000)) { throw 'Please close CineIsle TV and run setup again.' }
+        $requested = $proc.CloseMainWindow()
+        if ($requested -and $proc.WaitForExit(5000)) { continue }
+        $managed = Get-ScheduledTask -TaskName $task -ErrorAction SilentlyContinue
+        if ($managed.State -eq 'Running' -and $managed.Actions.Execute -eq $exe) {
+            Stop-ScheduledTask -TaskName $task
+        }
+        if (!$proc.WaitForExit(5000)) { throw 'Please close CineIsle TV and run setup again.' }
     }
     Copy-Item "$work\CineIsleTV.exe","$libs\Microsoft.Web.WebView2.Core.dll","$libs\Microsoft.Web.WebView2.WinForms.dll","$work\sdk\runtimes\win-x64\native\WebView2Loader.dll","$work\sdk\LICENSE.txt","$work\sdk\NOTICE.txt" $dir -Force
     & icacls.exe $dir /grant:r ("*" + $user.User.Value + ':(OI)(CI)RX') | Out-Null
@@ -47,6 +52,7 @@ $shell = New-Object -ComObject WScript.Shell
 foreach ($folder in [Environment]::GetFolderPath('DesktopDirectory'),[Environment]::GetFolderPath('Programs')) {
     $link = $shell.CreateShortcut((Join-Path $folder 'CineIsle TV.lnk'))
     $link.TargetPath = $exe
+    $link.Hotkey = ''
     $link.WorkingDirectory = $dir
     $link.IconLocation = "$exe,0"
     $link.Save()
@@ -67,11 +73,7 @@ if ($RemoteDeviceId) {
         $device = $c.Devices | Where-Object Id -eq $RemoteDeviceId | Select-Object -First 1
         $mapping = $device.Mappings | Where-Object Button -eq 'YouTube' | Select-Object -First 1
         if (!$mapping) { throw 'The selected remote has no YouTube mapping.' }
-        $appId = 'cineisle-tv-desktop'
-        $apps = @($c.CustomApplications | Where-Object { $_ -and $_.Id -ne $appId })
-        $profile = @{Id=$appId; DisplayName='CineIsle TV'; ExecutablePath=$exe; FocusStrategy='None'}
-        $c | Add-Member -Force -NotePropertyName CustomApplications -NotePropertyValue ($apps + @($profile))
-        $mapping.SingleClick = @{Action='OpenCustomApplication'; ApplicationProfileId=$appId}
+        $mapping.SingleClick = @{Action='CustomShortcut'; Shortcut='Ctrl+Alt+F10'}
         $temp = "$config.cineisle.tmp"
         [IO.File]::WriteAllText($temp, ($c | ConvertTo-Json -Depth 64), [Text.UTF8Encoding]::new($false))
         [IO.File]::Replace($temp, $config, "$config.before-cineisle-tv")

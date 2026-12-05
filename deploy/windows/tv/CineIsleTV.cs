@@ -1,5 +1,4 @@
 using System;
-using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -16,9 +15,83 @@ internal sealed class Television : Form
     private readonly System.Windows.Forms.Timer retry = new System.Windows.Forms.Timer { Interval = 3000 };
 
     [DllImport("user32.dll")] private static extern bool SetProcessDPIAware();
-    [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr window);
-    [DllImport("user32.dll")] private static extern bool ShowWindowAsync(IntPtr window, int command);
-    [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr window);
+    // Keep a small message window alive after the TV is closed. Windows delivers the
+    // remote shortcut here even while another application has keyboard focus.
+    private sealed class TvSession : ApplicationContext
+    {
+        private Television television;
+        private readonly HotkeyWindow input;
+        internal TvSession()
+        {
+            input = new HotkeyWindow(Open);
+            Open();
+        }
+        private void Open()
+        {
+            if (television == null || television.IsDisposed)
+            {
+                television = new Television();
+                television.Show();
+            }
+            if (television.WindowState == FormWindowState.Minimized)
+                television.WindowState = FormWindowState.Normal;
+            television.BringToFront();
+            television.Activate();
+            if (!television.status.Visible) television.view.Focus();
+        }
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                input.Dispose();
+                if (television != null) television.Dispose();
+            }
+            base.Dispose(disposing);
+        }
+    }
+
+    private sealed class HotkeyWindow : NativeWindow, IDisposable
+    {
+        private const string Caption = "CineIsle.Television.Hotkey";
+        private const int WakeMessage = 0x8001;
+        private const int HotkeyId = 1;
+        private readonly Action open;
+        [DllImport("user32.dll")] private static extern bool RegisterHotKey(IntPtr h, int id, uint modifiers, uint key);
+        [DllImport("user32.dll")] private static extern bool UnregisterHotKey(IntPtr h, int id);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string cls, string name);
+        [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr h, int msg, IntPtr w, IntPtr l);
+        [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+        [DllImport("user32.dll")] private static extern bool AllowSetForegroundWindow(uint pid);
+
+        internal HotkeyWindow(Action openTv)
+        {
+            open = openTv;
+            CreateHandle(new CreateParams { Caption = Caption, Parent = new IntPtr(-3) });
+            // MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, VK_F10.
+            if (!RegisterHotKey(Handle, HotkeyId, 0x4003, 0x79))
+                MessageBox.Show("Ctrl+Alt+F10 已被占用，请释放快捷键并重新启动映屿电视。", "映屿电视");
+        }
+        internal static void WakeExisting()
+        {
+            var h = FindWindowEx(new IntPtr(-3), IntPtr.Zero, null, Caption);
+            if (h == IntPtr.Zero) return;
+            uint pid;
+            GetWindowThreadProcessId(h, out pid);
+            AllowSetForegroundWindow(pid);
+            PostMessage(h, WakeMessage, IntPtr.Zero, IntPtr.Zero);
+        }
+        protected override void WndProc(ref Message m)
+        {
+            if ((m.Msg == 0x0312 && m.WParam.ToInt32() == HotkeyId) || m.Msg == WakeMessage)
+                open();
+            else base.WndProc(ref m);
+        }
+        public void Dispose()
+        {
+            UnregisterHotKey(Handle, HotkeyId);
+            DestroyHandle();
+        }
+    }
 
     [STAThread]
     public static void Main()
@@ -26,25 +99,11 @@ internal sealed class Television : Form
         bool first;
         using (var instance = new Mutex(true, @"Local\CineIsle.Television", out first))
         {
-            if (!first)
-            {
-                using (var self = Process.GetCurrentProcess())
-                foreach (var other in Process.GetProcessesByName(self.ProcessName))
-                using (other)
-                {
-                    if (other.Id == self.Id || other.SessionId != self.SessionId) continue;
-                    var window = other.MainWindowHandle;
-                    if (window == IntPtr.Zero) continue;
-                    if (IsIconic(window)) ShowWindowAsync(window, 9);
-                    SetForegroundWindow(window);
-                    break;
-                }
-                return;
-            }
+            if (!first) { HotkeyWindow.WakeExisting(); return; }
             SetProcessDPIAware();
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            Application.Run(new Television());
+            using (var session = new TvSession()) Application.Run(session);
         }
     }
 
